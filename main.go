@@ -8,8 +8,8 @@ import (
 )
 
 type Expense struct {
-	Item string `json:"item"`
-	Amount int `json:"amount"`
+	Item   string `json:"item"`
+	Amount int    `json:"amount"`
 }
 
 const dataFile = "expenses.json"
@@ -40,11 +40,16 @@ func saveExpenses(list []Expense) error {
 	return os.WriteFile(dataFile, data, 0644)
 }
 
+func removeExpense(list []Expense, index int) []Expense {
+	return append(list[:index], list[index+1:]...)
+}
+
 func main() {
 	if len(os.Args) < 2 {
 		fmt.Println("Penggunaan:")
-		fmt.Println("  go run . add <nama_item> <nominal>")
+		fmt.Println("  go run . add <item_name> <nominal>")
 		fmt.Println("  go run . list")
+		fmt.Println("  go run . delete <number>")
 		return
 	}
 
@@ -83,6 +88,24 @@ func main() {
 			total += e.Amount
 		}
 		fmt.Printf("Total: Rp%d\n", total)
+
+	case "delete":
+		if len(os.Args) < 3 {
+			fmt.Println("Contoh: go run . delete 1")
+			return
+		}
+		num, err := strconv.Atoi(os.Args[2])
+		if err != nil || num < 1 || num > len(expenses) {
+			fmt.Println("Nomor item tidak valid. Cek nomor dengan: go run . list")
+			return
+		}
+		removed := expenses[num-1]
+		expenses = removeExpense(expenses, num-1)
+		if err := saveExpenses(expenses); err != nil {
+			fmt.Println("Gagal menyimpan perubahan:", err)
+			return
+		}
+		fmt.Printf("Dihapus: %s (Rp%d)\n", removed.Item, removed.Amount)
 
 	default:
 		fmt.Println("Perintah tidak dikenal:", os.Args[1])
